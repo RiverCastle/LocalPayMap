@@ -210,8 +210,13 @@ main {
     border-radius: 6px;
 }
 
+.admin-form [hidden] {
+    display: none;
+}
+
 .admin-form input,
-.admin-form select {
+.admin-form select,
+.admin-form textarea {
     padding: 8px;
     border: 1px solid #ccc;
     border-radius: 4px;

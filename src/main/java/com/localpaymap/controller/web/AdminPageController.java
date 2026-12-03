@@ -18,6 +18,11 @@ public class AdminPageController {
         return "admin/stores";
     }
 
+    @GetMapping("/stores/import-region")
+    public String regionImport() {
+        return "admin/region-import";
+    }
+
     @GetMapping("/stores/duplicates")
     public String duplicateStores() {
         return "admin/duplicates";

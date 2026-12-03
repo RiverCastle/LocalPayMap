@@ -30,8 +30,9 @@ public class NaverGeocodingClient {
     public Optional<GeoPoint> geocode(String address) {
         NaverGeocodeResponse response = restClient
                 .get()
+                // 주소에 중괄호가 있어도 URI 템플릿으로 해석되지 않도록 변수로 넘긴다.
                 .uri(uriBuilder ->
-                        uriBuilder.path("/geocode").queryParam("query", address).build())
+                        uriBuilder.path("/geocode").queryParam("query", "{query}").build(address))
                 .header("X-NCP-APIGW-API-KEY-ID", clientId)
                 .header("X-NCP-APIGW-API-KEY", clientSecret)
                 .retrieve()

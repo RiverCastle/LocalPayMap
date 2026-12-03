@@ -18,13 +18,14 @@
                 return res.json();
             })
             .then(function (types) {
-                var select = el('currencySelect');
-                var newOption = select.querySelector('option[value="new"]');
-                types.forEach(function (type) {
-                    var option = document.createElement('option');
-                    option.value = type.id;
-                    option.textContent = type.regionName + ' - ' + type.currencyName;
-                    select.insertBefore(option, newOption);
+                document.querySelectorAll('.currency-select').forEach(function (select) {
+                    var newOption = select.querySelector('option[value="new"]');
+                    types.forEach(function (type) {
+                        var option = document.createElement('option');
+                        option.value = type.id;
+                        option.textContent = type.regionName + ' - ' + type.currencyName;
+                        select.insertBefore(option, newOption);
+                    });
                 });
             });
     }
@@ -67,15 +68,12 @@
         });
     }
 
-    function sendBatch(target, rows) {
+    function api(url, body) {
         var headers = { 'Content-Type': 'application/json' };
         var token = readCookie('XSRF-TOKEN');
         if (token) headers['X-XSRF-TOKEN'] = token;
-        return fetch('/admin/api/stores/import-region', {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify(Object.assign({ rows: rows }, target))
-        }).then(function (res) {
+        var options = body === undefined ? {} : { method: 'POST', headers: headers, body: JSON.stringify(body) };
+        return fetch(url, options).then(function (res) {
             return res
                 .json()
                 .catch(function () {
@@ -88,8 +86,8 @@
         });
     }
 
-    function addFailures(failures) {
-        var tbody = el('failureTable').querySelector('tbody');
+    function appendFailureRows(table, failures) {
+        var tbody = table.querySelector('tbody');
         failures.forEach(function (failure) {
             var tr = document.createElement('tr');
             [failure.merchantNo, failure.name, failure.address, failure.reason].forEach(function (value) {
@@ -99,7 +97,103 @@
             });
             tbody.appendChild(tr);
         });
+    }
+
+    function addFailures(failures) {
+        appendFailureRows(el('failureTable'), failures);
         if (failures.length) el('failureSection').hidden = false;
+    }
+
+    function bindCurrencySelect(selectId, regionId, currencyId) {
+        el(selectId).addEventListener('change', function () {
+            var isNew = el(selectId).value === 'new';
+            [regionId, currencyId].forEach(function (id) {
+                el(id).hidden = !isNew;
+                el(id).required = isNew;
+            });
+        });
+    }
+
+    function currencyTarget(selectId, regionId, currencyId) {
+        var selected = el(selectId).value;
+        return selected === 'new'
+            ? { regionName: el(regionId).value, currencyName: el(currencyId).value }
+            : { currencyTypeId: Number(selected) };
+    }
+
+    var AUTO_URL = '/admin/api/stores/import-gyeonggi';
+    var STATE_LABELS = { RUNNING: '실행 중', COMPLETED: '완료', STOPPED: '중단됨', FAILED: '실패' };
+    var pollTimer = null;
+
+    function renderAutoStatus(status) {
+        var running = status.state === 'RUNNING';
+        el('autoStartButton').disabled = running;
+        el('autoStopButton').hidden = !running;
+        if (status.state === 'IDLE') return;
+
+        el('autoProgress').hidden = !status.totalCount;
+        el('autoProgress').max = status.totalPages || 1;
+        // 이어서 실행한 경우에도 맞도록, 끝낸 페이지 수에 현재 페이지의 진행분을 더한다.
+        el('autoProgress').value = status.nextPage - 1 + (running ? (status.processed % 1000) / 1000 : 0);
+
+        var text = '[' + STATE_LABELS[status.state] + '] ' + status.sigunName;
+        if (status.totalPages) {
+            text +=
+                ' - 전체 ' + status.totalCount + '건, ' +
+                Math.min(status.nextPage, status.totalPages) + ' / ' + status.totalPages + ' 페이지';
+        }
+        text +=
+            ' - 이번 실행 ' + status.processed + '건 처리: 신규 ' + status.inserted + ', 수정 ' + status.updated +
+            ', 삭제 ' + status.removed + ', 제외 ' + status.skipped + ', 실패 ' + status.failureCount;
+        if (status.failureCount > status.failures.length) {
+            text += ' (표에는 처음 ' + status.failures.length + '건만 표시)';
+        }
+        if (status.message) text += '. ' + status.message;
+        el('autoStatus').textContent = text;
+
+        el('autoFailureTable').querySelector('tbody').innerHTML = '';
+        appendFailureRows(el('autoFailureTable'), status.failures);
+        el('autoFailureTable').hidden = !status.failures.length;
+
+        if (status.state === 'STOPPED' || status.state === 'FAILED') {
+            el('autoStartPage').value = status.nextPage;
+            el('autoSigunName').value = status.sigunName;
+        }
+    }
+
+    function pollAutoStatus() {
+        clearTimeout(pollTimer);
+        api(AUTO_URL)
+            .then(function (status) {
+                renderAutoStatus(status);
+                if (status.state === 'RUNNING') pollTimer = setTimeout(pollAutoStatus, 2000);
+            })
+            .catch(function (err) {
+                el('autoStatus').textContent = '상태를 확인하지 못했습니다. ' + err.message;
+                pollTimer = setTimeout(pollAutoStatus, 10000);
+            });
+    }
+
+    function initAutoImport() {
+        bindCurrencySelect('autoCurrencySelect', 'autoRegionName', 'autoCurrencyName');
+        el('autoImportForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+            var body = currencyTarget('autoCurrencySelect', 'autoRegionName', 'autoCurrencyName');
+            body.sigunName = el('autoSigunName').value;
+            body.startPage = Number(el('autoStartPage').value);
+            el('autoStartButton').disabled = true;
+            api(AUTO_URL, body)
+                .then(pollAutoStatus)
+                .catch(function (err) {
+                    el('autoStartButton').disabled = false;
+                    el('autoStatus').textContent = err.message;
+                });
+        });
+        el('autoStopButton').addEventListener('click', function () {
+            api(AUTO_URL + '/stop', {}).then(pollAutoStatus);
+        });
+        // 페이지를 다시 열었을 때 실행 중인 작업이나 마지막 결과를 보여준다.
+        pollAutoStatus();
     }
 
     async function runImport(target) {
@@ -124,7 +218,7 @@
             var batch = rows.slice(total.done, total.done + BATCH_SIZE);
             var result;
             try {
-                result = await sendBatch(target, batch);
+                result = await api('/admin/api/stores/import-region', Object.assign({ rows: batch }, target));
             } catch (e) {
                 throw new Error('중단됨 (' + summary() + '). ' + e.message);
             }
@@ -142,14 +236,8 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         loadCurrencyTypes();
-
-        el('currencySelect').addEventListener('change', function () {
-            var isNew = el('currencySelect').value === 'new';
-            ['newRegionName', 'newCurrencyName'].forEach(function (id) {
-                el(id).hidden = !isNew;
-                el(id).required = isNew;
-            });
-        });
+        initAutoImport();
+        bindCurrencySelect('currencySelect', 'newRegionName', 'newCurrencyName');
 
         el('stopButton').addEventListener('click', function () {
             stopRequested = true;
@@ -157,11 +245,7 @@
 
         el('regionImportForm').addEventListener('submit', function (event) {
             event.preventDefault();
-            var selected = el('currencySelect').value;
-            var target =
-                selected === 'new'
-                    ? { regionName: el('newRegionName').value, currencyName: el('newCurrencyName').value }
-                    : { currencyTypeId: Number(selected) };
+            var target = currencyTarget('currencySelect', 'newRegionName', 'newCurrencyName');
 
             stopRequested = false;
             el('startButton').disabled = true;

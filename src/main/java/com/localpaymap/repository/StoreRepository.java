@@ -13,6 +13,9 @@ public interface StoreRepository extends JpaRepository<Store, Long> {
 
     long countBySource(StoreSource source);
 
+    java.util.List<Store> findBySourceAndCurrencyTypeIdAndExternalIdIn(
+            StoreSource source, Long currencyTypeId, java.util.Collection<String> externalIds);
+
     @Query("select s.category as category, count(s) as cnt from Store s "
             + "where s.category is not null group by s.category")
     java.util.List<CategoryCountProjection> countByCategory();

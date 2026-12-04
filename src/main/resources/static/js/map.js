@@ -672,6 +672,11 @@
             });
             map.fitBounds(bounds, { top: 60, right: 60, bottom: 60, left: 60 });
         });
+        // 확대 수준은 그대로 두고 중심만 옮긴다. 가맹점은 idle 이벤트로 다시 조회된다.
+        document.addEventListener('hotplace:selected', function (event) {
+            el('storeDetail').classList.add('hidden');
+            map.setCenter(new naver.maps.LatLng(event.detail.lat, event.detail.lng));
+        });
         el('closeDetailButton').addEventListener('click', function () {
             el('storeDetail').classList.add('hidden');
         });

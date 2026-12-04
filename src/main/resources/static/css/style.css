@@ -1000,3 +1000,101 @@ main {
         font-size: 14px;
     }
 }
+
+/* 핫플레이스 바로가기 */
+.filter-bar .hotplace-btn {
+    background: #fff0f0;
+    border: 1px solid #ff8787;
+    color: #c92a2a;
+    white-space: nowrap;
+}
+
+.filter-bar .hotplace-btn[aria-expanded="true"] {
+    background: #c92a2a;
+    border-color: #c92a2a;
+    color: #fff;
+}
+
+.hotplace-panel {
+    position: fixed;
+    right: 316px;
+    top: 150px;
+    z-index: 25;
+    width: 220px;
+    max-height: 60vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    padding: 16px;
+}
+
+.hotplace-panel.hidden {
+    display: none;
+}
+
+.hotplace-panel h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+}
+
+.hotplace-panel ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hotplace-item {
+    width: 100%;
+    padding: 10px 4px;
+    text-align: left;
+    font-size: 14px;
+    background: none;
+    border: none;
+    border-bottom: 1px solid #eee;
+    cursor: pointer;
+}
+
+.hotplace-item:hover {
+    background: #f0f4ff;
+}
+
+.hotplace-admin-map {
+    height: 360px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+}
+
+.admin-form .secondary-btn {
+    background: #fff;
+    color: #2f6fed;
+    border: 1px solid #2f6fed;
+}
+
+@media (max-width: 768px) and (orientation: portrait) {
+    .filter-bar.has-hotplaces {
+        grid-template-columns: 1fr auto auto auto;
+    }
+
+    .filter-bar #hotplaceButton {
+        grid-row: 1;
+        width: auto;
+        padding: 0 10px;
+    }
+
+    .hotplace-panel {
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        z-index: 40;
+        width: 100%;
+        max-height: 55vh;
+        border-radius: 14px 14px 0 0;
+        padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .hotplace-item {
+        padding: 14px 4px;
+    }
+}

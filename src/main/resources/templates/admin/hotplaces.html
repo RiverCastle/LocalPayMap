@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>핫플레이스 관리 - 지역화폐 가맹점 지도</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}" />
+</head>
+<body>
+    <header class="app-header">
+        <h1>핫플레이스 관리</h1>
+        <div>
+            <a class="admin-link" th:href="@{/admin/stores}">가맹점 관리</a>
+            <a class="admin-link" th:href="@{/}">지도로 이동</a>
+            <form th:action="@{/admin/logout}" method="post" style="display:inline">
+                <button type="submit" class="admin-link" style="background:none;cursor:pointer">로그아웃</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="admin-container">
+        <section>
+            <h2 id="formTitle">핫플레이스 등록</h2>
+            <p style="font-size:13px;color:#666">지도를 클릭하면 위도·경도가 입력됩니다. 지도 화면에서 이 좌표가 중심이 되도록 이동합니다.</p>
+            <div id="hotplaceMap" class="hotplace-admin-map"></div>
+            <form id="hotplaceForm" class="admin-form">
+                <input type="hidden" id="hotplaceId" />
+                <input type="text" id="formName" placeholder="지역명 (예: 성수)" maxlength="50" required style="grid-column:1 / -1" />
+                <input type="number" id="formLat" placeholder="위도" step="any" min="-90" max="90" required />
+                <input type="number" id="formLng" placeholder="경도" step="any" min="-180" max="180" required />
+                <label>표시 순서 (작을수록 앞) <input type="number" id="formOrder" step="1" value="0" /></label>
+                <label><input type="checkbox" id="formActive" checked /> 지도 화면에 노출</label>
+                <button type="submit">저장</button>
+                <button type="button" id="resetButton" class="secondary-btn">새로 입력</button>
+            </form>
+        </section>
+
+        <section>
+            <h2>핫플레이스 목록</h2>
+            <table id="hotplaceTable">
+                <thead>
+                <tr><th>순서</th><th>지역명</th><th>위도</th><th>경도</th><th>노출</th><th>관리</th></tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+    </div>
+
+    <script th:src="|https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${naverClientId}|"></script>
+    <script th:src="@{/js/admin-hotplaces.js}"></script>
+</body>
+</html>

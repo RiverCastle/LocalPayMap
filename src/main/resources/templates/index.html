@@ -26,6 +26,7 @@
         <input id="keywordInput" type="text" placeholder="가맹점명 검색" />
         <button id="searchButton" type="button">검색</button>
         <button id="filterToggle" type="button" class="filter-toggle" aria-expanded="false" aria-label="필터 열기">필터</button>
+        <button id="hotplaceButton" type="button" class="hotplace-btn" aria-expanded="false" aria-controls="hotplacePanel" hidden>🔥 핫플</button>
         <button id="locateButton" type="button">내 주변 가맹점</button>
         <button id="favoritePanelButton" type="button" class="favorite-panel-btn">★ 내 즐겨찾기</button>
     </section>
@@ -58,6 +59,12 @@
         </div>
     </aside>
 
+    <aside id="hotplacePanel" class="hotplace-panel hidden" aria-label="핫플레이스 목록">
+        <button id="closeHotplacePanel" type="button" class="close-btn" aria-label="닫기">&times;</button>
+        <h2>🔥 핫플레이스</h2>
+        <ul id="hotplaceList"></ul>
+    </aside>
+
     <div id="storeDetail" class="store-detail hidden">
         <button id="closeDetailButton" type="button" class="close-btn">&times;</button>
         <h2 id="detailName"></h2>
@@ -75,5 +82,6 @@
     <script th:src="@{/js/favorites.js}"></script>
     <script th:src="@{/js/reports.js}"></script>
     <script th:src="@{/js/map.js}"></script>
+    <script th:src="@{/js/hotplaces.js}"></script>
 </body>
 </html>
